@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MC Thai Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #2a3a55;
+    --accent: #00d4aa;
+    --accent2: #ff6b35;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --success: #22c55e;
+    --warn: #f59e0b;
+    --error: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    background: linear-gradient(135deg, var(--accent), #00a87a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-bottom: .4rem;
+  }
+
+  .logo-icon { font-size: 1.8rem; }
+
+  header p {
+    color: var(--muted);
+    font-size: .95rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Steps */
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 2rem;
+  }
+
+  .step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .3rem;
+    position: relative;
+  }
+
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: calc(50% + 16px);
+    right: calc(-50% + 16px);
+    height: 2px;
+    background: var(--border);
+    transition: background .3s;
+  }
+
+  .step.done:not(:last-child)::after { background: var(--accent); }
+
+  .step-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface);
+    transition: all .3s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .step.active .step-num {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,212,170,.3);
+  }
+
+  .step.done .step-num {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .step-label {
+    font-size: .72rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .step.active .step-label { color: var(--accent); }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.2rem;
+    transition: border-color .3s;
+  }
+
+  .card:hover { border-color: #3a5070; }
+
+  .card-title {
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 2.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    background: var(--surface);
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag {
+    border-color: var(--accent);
+    background: rgba(0,212,170,.05);
+  }
+
+  .upload-zone input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .upload-icon { font-size: 2.5rem; margin-bottom: .6rem; }
+  .upload-text { font-size: .95rem; font-weight: 600; margin-bottom: .3rem; }
+  .upload-sub { font-size: .8rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* File info */
+  .file-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .8rem 1rem;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-top: .8rem;
+    display: none;
+  }
+
+  .file-info.show { display: flex; }
+
+  .file-icon { font-size: 1.5rem; }
+
+  .file-details { flex: 1; }
+  .file-name { font-weight: 600; font-size: .9rem; font-family: 'JetBrains Mono', monospace; }
+  .file-size { font-size: .75rem; color: var(--muted); }
+
+  .btn-remove {
+    background: none; border: none;
+    color: var(--error); cursor: pointer; font-size: 1.2rem;
+    padding: .2rem .4rem; border-radius: 4px;
+    transition: background .2s;
+  }
+  .btn-remove:hover { background: rgba(239,68,68,.1); }
+
+  /* File tree */
+  .file-tree {
+    display: none;
+  }
+
+  .file-tree.show { display: block; }
+
+  .tree-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .35rem .5rem;
+    border-radius: 6px;
+    font-size: .82rem;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: background .15s;
+    user-select: none;
+  }
+
+  .tree-item:hover { background: rgba(255,255,255,.04); }
+
+  .tree-item.selected { background: rgba(0,212,170,.1); color: var(--accent); }
+
+  .tree-item .badge {
+    margin-left: auto;
+    font-size: .65rem;
+    padding: .1rem .45rem;
+    border-radius: 99px;
+    font-weight: 700;
+  }
+
+  .badge-lang { background: rgba(0,212,170,.15); color: var(--accent); }
+  .badge-yml { background: rgba(255,107,53,.15); color: var(--accent2); }
+  .badge-config { background: rgba(245,158,11,.15); color: var(--warn); }
+
+  /* API key */
+  .input-group {
+    display: flex;
+    gap: .5rem;
+    align-items: stretch;
+  }
+
+  .input-field {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem 1rem;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  .input-field:focus { border-color: var(--accent); }
+  .input-field::placeholder { color: var(--muted); }
+
+  /* Buttons */
+  .btn {
+    padding: .65rem 1.4rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+    font-family: 'Sarabun', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #00a87a);
+    color: #000;
+  }
+
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,170,.3); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-download {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    width: 100%;
+    justify-content: center;
+    font-size: 1rem;
+    padding: .9rem;
+    margin-top: .5rem;
+  }
+
+  .btn-download:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(34,197,94,.3); }
+
+  /* Progress */
+  .progress-wrap { display: none; }
+  .progress-wrap.show { display: block; }
+
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--surface);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: .8rem;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #00a87a);
+    border-radius: 99px;
+    width: 0%;
+    transition: width .4s ease;
+  }
+
+  /* Log */
+  .log-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .8rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+    max-height: 180px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+
+  .log-line { display: flex; gap: .5rem; }
+  .log-time { color: var(--muted); min-width: 50px; }
+  .log-ok { color: var(--success); }
+  .log-warn { color: var(--warn); }
+  .log-info { color: var(--accent); }
+  .log-err { color: var(--error); }
+
+  /* Preview diff */
+  .diff-box {
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .diff-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    font-size: .75rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  .diff-header span { padding: .4rem .8rem; }
+  .diff-header span:first-child { border-right: 1px solid var(--border); }
+
+  .diff-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .diff-col {
+    padding: .6rem .8rem;
+    font-size: .78rem;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.8;
+  }
+
+  .diff-col:first-child {
+    border-right: 1px solid var(--border);
+    color: #ef9595;
+  }
+
+  .diff-col:last-child { color: #86efac; }
+
+  /* Result */
+  .result-card {
+    display: none;
+    background: linear-gradient(135deg, rgba(34,197,94,.08), rgba(0,212,170,.05));
+    border: 1px solid rgba(34,197,94,.3);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1.2rem;
+  }
+
+  .result-card.show { display: block; }
+
+  .result-icon { font-size: 3rem; margin-bottom: .5rem; }
+  .result-title { font-size: 1.2rem; font-weight: 700; color: var(--success); margin-bottom: .3rem; }
+  .result-sub { font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
+
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .stat { text-align: center; }
+  .stat-num { font-size: 1.5rem; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+  .stat-label { font-size: .75rem; color: var(--muted); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .pulsing { animation: pulse 1.2s ease infinite; }
+
+  .tag {
+    display: inline-block;
+    font-size: .7rem;
+    padding: .1rem .5rem;
+    border-radius: 4px;
+    background: rgba(0,212,170,.1);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    margin-right: .3rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo"><span class="logo-icon">⛏️</span> MC Thai Translator</div>
+    <p>// แปลไฟล์ภาษาและ config ของ Minecraft Plugin เป็นภาษาไทย</p>
+  </header>
+
+  <!-- Steps -->
+  <div class="steps" id="steps">
+    <div class="step active" id="s1">
+      <div class="step-num">1</div>
+      <div class="step-label">อัปโหลด<br>JAR</div>
+    </div>
+    <div class="step" id="s2">
+      <div class="step-num">2</div>
+      <div class="step-label">เลือก<br>ไฟล์</div>
+    </div>
+    <div class="step" id="s3">
+      <div class="step-num">3</div>
+      <div class="step-label">ตั้งค่า<br>AI</div>
+    </div>
+    <div class="step" id="s4">
+      <div class="step-num">4</div>
+      <div class="step-label">แปล<br>ภาษา</div>
+    </div>
+    <div class="step" id="s5">
+      <div class="step-num">5</div>
+      <div class="step-label">ดาวน์โหลด<br>JAR</div>
+    </div>
+  </div>
+
+  <!-- Step 1: Upload JAR -->
+  <div class="card" id="card-upload">
+    <div class="card-title">📦 Step 1 — อัปโหลดไฟล์ JAR</div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="jarInput" accept=".jar">
+      <div class="upload-icon">📦</div>
+      <div class="upload-text">ลากไฟล์ .jar มาวาง หรือคลิกเพื่อเลือก</div>
+      <div class="upload-sub">รองรับเฉพาะ Minecraft Plugin (.jar)</div>
+    </div>
+    <div class="file-info" id="fileInfo">
+      <div class="file-icon">📦</div>
+      <div class="file-details">
+        <div class="file-name" id="fileName">—</div>
+        <div class="file-size" id="fileSize">—</div>
+      </div>
+      <button class="btn-remove" id="btnRemove" title="ลบ">✕</button>
+    </div>
+  </div>
+
+  <!-- Step 2: File selection -->
+  <div class="card" id="card-files" style="display:none">
+    <div class="card-title">📂 Step 2 — ไฟล์ที่พบใน JAR</div>
+    <p style="font-size:.83rem;color:var(--muted);margin-bottom:.8rem;">
+      คลิกเลือกไฟล์ที่ต้องการแปล <span class="tag">.lang</span><span class="tag">.yml</span> สามารถเลือกได้หลายไฟล์
+    </p>
+    <div class="file-tree" id="fileTree"></div>
+    <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
+      <button class="btn btn-ghost" id="btnSelectAll" style="font-size:.82rem;padding:.4rem .9rem">✓ เลือกทั้งหมด</button>
+      <button class="btn btn-ghost" id="btnClearAll" style="font-size:.82rem;padding:.4rem .9rem">✕ ยกเลิกทั้งหมด</button>
+      <button class="btn btn-primary" id="btnNextToApi" style="margin-left:auto">ถัดไป →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: API Key -->
+  <div class="card" id="card-api" style="display:none">
+    <div class="card-title">🔑 Step 3 — ตั้งค่า Claude AI</div>
+
+    <!-- Endpoint presets -->
+    <p style="font-size:.83rem;color:var(--muted);margin-bottom:.5rem;">เลือก Endpoint</p>
+    <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem" id="presetBtns">
+      <button class="btn btn-ghost preset-btn" data-url="https://api.anthropic.com" data-model="claude-sonnet-4-20250514" style="font-size:.78rem;padding:.35rem .8rem">
+        🌐 Anthropic Direct
+      </button>
+      <button class="btn btn-ghost preset-btn" data-url="https://api.maxplus-ai.cc" data-model="claude-sonnet-4-20250514" style="font-size:.78rem;padding:.35rem .8rem">
+        ⚡ MaxPlus (Pool)
+      </button>
+      <button class="btn btn-ghost preset-btn" data-url="https://api.maxplus-ai.cc/claude-aws" data-model="aws/claude-opus-4-7" style="font-size:.78rem;padding:.35rem .8rem">
+        ☁️ MaxPlus AWS Bedrock
+      </button>
+    </div>
+
+    <!-- Base URL -->
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:.3rem;">Base URL <span style="color:var(--accent);font-family:'JetBrains Mono',monospace">(ANTHROPIC_BASE_URL)</span></p>
+    <input class="input-field" type="text" id="baseUrl" placeholder="https://api.anthropic.com" value="https://api.anthropic.com" style="margin-bottom:.8rem;width:100%">
+
+    <!-- Model -->
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:.3rem;">Model</p>
+    <input class="input-field" type="text" id="modelId" placeholder="claude-sonnet-4-20250514" value="claude-sonnet-4-20250514" style="margin-bottom:.8rem;width:100%">
+
+    <!-- API Key -->
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:.3rem;">API Key</p>
+    <div class="input-group" style="margin-bottom:.4rem">
+      <input class="input-field" type="password" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off">
+      <button class="btn btn-ghost" id="btnToggleKey" title="แสดง/ซ่อน">👁️</button>
+    </div>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:.3rem;">
+      🔒 API Key ใช้งานในเบราว์เซอร์ของคุณเท่านั้น ไม่มีการส่งข้อมูลไปยังเซิร์ฟเวอร์อื่น
+    </p>
+    <div style="margin-top:1rem;display:flex;gap:.6rem;">
+      <button class="btn btn-ghost" id="btnBackToFiles">← ย้อนกลับ</button>
+      <button class="btn btn-primary" id="btnStartTranslate" style="margin-left:auto">🚀 เริ่มแปลภาษา</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Progress -->
+  <div class="card" id="card-progress" style="display:none">
+    <div class="card-title">⚙️ Step 4 — กำลังแปลภาษา</div>
+    <div class="progress-wrap show" id="progressWrap">
+      <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:.8rem;">
+        <span id="progressLabel">กำลังเตรียม...</span>
+        <span id="progressPct">0%</span>
+      </div>
+    </div>
+    <div class="log-box" id="logBox"></div>
+  </div>
+
+  <!-- Step 5: Preview & Download -->
+  <div class="result-card" id="resultCard">
+    <div class="result-icon">✅</div>
+    <div class="result-title">แปลภาษาสำเร็จ!</div>
+    <div class="result-sub" id="resultSub">ไฟล์ JAR พร้อมดาวน์โหลด</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="statFiles">0</div><div class="stat-label">ไฟล์ที่แปล</div></div>
+      <div class="stat"><div class="stat-num" id="statLines">0</div><div class="stat-label">บรรทัดข้อความ</div></div>
+      <div class="stat"><div class="stat-num" id="statTokens">0</div><div class="stat-label">Tokens ใช้ไป</div></div>
+    </div>
+    <button class="btn btn-download" id="btnDownload">⬇️ ดาวน์โหลด JAR ภาษาไทย</button>
+  </div>
+
+  <!-- Preview diff card -->
+  <div class="card" id="card-preview" style="display:none">
+    <div class="card-title">🔍 ตัวอย่างการแปล</div>
+    <div class="diff-box">
+      <div class="diff-header">
+        <span>🇬🇧 ต้นฉบับ (English)</span>
+        <span>🇹🇭 แปล (ภาษาไทย)</span>
+      </div>
+      <div class="diff-content">
+        <div class="diff-col" id="diffOriginal"></div>
+        <div class="diff-col" id="diffTranslated"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- JSZip CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let jarFile = null;
+let jarZip = null;
+let jarFiles = []; // all file paths in JAR
+let selectedFiles = []; // files chosen to translate
+let translatedContents = {}; // path -> translated text
+let totalTokens = 0;
+let totalLines = 0;
+
+// ─── DOM helpers ─────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function log(msg, type='info') {
+  const box = $('logBox');
+  const now = new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-time">${now}</span><span class="log-${type}">${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setProgress(pct, label) {
+  $('progressBar').style.width = pct + '%';
+  $('progressPct').textContent = pct + '%';
+  $('progressLabel').textContent = label;
+}
+
+function setStep(n) {
+  for(let i=1;i<=5;i++){
+    const s = $('s'+i);
+    s.classList.remove('active','done');
+    if(i < n) s.classList.add('done');
+    if(i === n) s.classList.add('active');
+  }
+}
+
+// ─── Upload ───────────────────────────────────────────────────────────────────
+const dropZone = $('dropZone');
+const jarInput = $('jarInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if(f) handleJar(f);
+});
+jarInput.addEventListener('change', e => { if(e.target.files[0]) handleJar(e.target.files[0]); });
+
+$('btnRemove').addEventListener('click', () => {
+  jarFile = null; jarZip = null; jarFiles = [];
+  $('fileInfo').classList.remove('show');
+  $('card-files').style.display = 'none';
+  jarInput.value = '';
+  setStep(1);
+});
+
+async function handleJar(file) {
+  if(!file.name.endsWith('.jar')) { alert('กรุณาเลือกไฟล์ .jar เท่านั้น'); return; }
+  jarFile = file;
+  $('fileName').textContent = file.name;
+  $('fileSize').textContent = (file.size/1024/1024).toFixed(2) + ' MB';
+  $('fileInfo').classList.add('show');
+
+  try {
+    jarZip = await JSZip.loadAsync(file);
+    jarFiles = Object.keys(jarZip.files).filter(p => !jarZip.files[p].dir);
+    renderFileTree();
+    $('card-files').style.display = 'block';
+    setStep(2);
+    $('card-files').scrollIntoView({behavior:'smooth'});
+  } catch(e) {
+    alert('อ่านไฟล์ JAR ไม่ได้: ' + e.message);
+  }
+}
+
+// ─── File Tree ────────────────────────────────────────────────────────────────
+function renderFileTree() {
+  const tree = $('fileTree');
+  tree.innerHTML = '';
+  tree.classList.add('show');
+
+  // filter translatable
+  const translatableExts = ['.lang','.yml','.yaml'];
+  const translatableNames = ['config.yml','messages.yml','messages.yaml','config.yaml'];
+
+  const candidates = jarFiles.filter(p => {
+    const lower = p.toLowerCase();
+    const name = lower.split('/').pop();
+    return translatableExts.some(e => lower.endsWith(e));
+  });
+
+  if(candidates.length === 0) {
+    tree.innerHTML = '<div style="color:var(--muted);font-size:.83rem;padding:.5rem">ไม่พบไฟล์ .lang หรือ .yml ใน JAR นี้</div>';
+    return;
+  }
+
+  selectedFiles = [...candidates]; // select all by default
+
+  candidates.forEach(path => {
+    const name = path.split('/').pop();
+    const lower = name.toLowerCase();
+    const div = document.createElement('div');
+    div.className = 'tree-item selected';
+    div.dataset.path = path;
+
+    let badge = '';
+    if(lower.endsWith('.lang')) badge = '<span class="badge badge-lang">.lang</span>';
+    else if(lower === 'config.yml' || lower === 'config.yaml') badge = '<span class="badge badge-config">config</span>';
+    else badge = '<span class="badge badge-yml">.yml</span>';
+
+    div.innerHTML = `
+      <span>📄</span>
+      <span style="color:var(--muted);font-size:.75rem">${path.split('/').slice(0,-1).join('/') + (path.includes('/') ? '/' : '')}</span>
+      <span>${name}</span>
+      ${badge}
+    `;
+
+    div.addEventListener('click', () => {
+      const p = div.dataset.path;
+      if(selectedFiles.includes(p)) {
+        selectedFiles = selectedFiles.filter(x => x !== p);
+        div.classList.remove('selected');
+      } else {
+        selectedFiles.push(p);
+        div.classList.add('selected');
+      }
+    });
+
+    tree.appendChild(div);
+  });
+}
+
+$('btnSelectAll').addEventListener('click', () => {
+  document.querySelectorAll('.tree-item').forEach(el => {
+    el.classList.add('selected');
+    const p = el.dataset.path;
+    if(!selectedFiles.includes(p)) selectedFiles.push(p);
+  });
+});
+
+$('btnClearAll').addEventListener('click', () => {
+  document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('selected'));
+  selectedFiles = [];
+});
+
+$('btnNextToApi').addEventListener('click', () => {
+  if(selectedFiles.length === 0) { alert('กรุณาเลือกไฟล์อย่างน้อย 1 ไฟล์'); return; }
+  $('card-api').style.display = 'block';
+  setStep(3);
+  $('card-api').scrollIntoView({behavior:'smooth'});
+});
+
+// ─── Preset buttons ───────────────────────────────────────────────────────────
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $('baseUrl').value = btn.dataset.url;
+    $('modelId').value = btn.dataset.model;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('btn-primary'));
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.add('btn-ghost'));
+    btn.classList.remove('btn-ghost');
+    btn.classList.add('btn-primary');
+  });
+});
+
+// ─── API Key toggle ───────────────────────────────────────────────────────────
+$('btnToggleKey').addEventListener('click', () => {
+  const inp = $('apiKey');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+});
+
+$('btnBackToFiles').addEventListener('click', () => {
+  $('card-api').style.display = 'none';
+  setStep(2);
+});
+
+// ─── Translate ────────────────────────────────────────────────────────────────
+$('btnStartTranslate').addEventListener('click', startTranslation);
+
+async function startTranslation() {
+  const apiKey = $('apiKey').value.trim();
+  if(!apiKey) { alert('กรุณาใส่ Anthropic API Key'); return; }
+
+  $('card-progress').style.display = 'block';
+  $('card-api').querySelector('button:last-child').disabled = true;
+  setStep(4);
+  $('card-progress').scrollIntoView({behavior:'smooth'});
+
+  translatedContents = {};
+  totalTokens = 0;
+  totalLines = 0;
+
+  log(`เริ่มแปล ${selectedFiles.length} ไฟล์...`, 'info');
+  const baseUrl = ($('baseUrl').value.trim() || 'https://api.anthropic.com').replace(/\/$/, '');
+  const model   = $('modelId').value.trim() || 'claude-sonnet-4-20250514';
+  log(`🔗 Endpoint: ${baseUrl}/v1/messages`, 'info');
+  log(`🤖 Model: ${model}`, 'info');
+  setProgress(5, 'กำลังโหลดไฟล์...');
+
+  for(let i=0; i<selectedFiles.length; i++) {
+    const path = selectedFiles[i];
+    const name = path.split('/').pop();
+    const pct = Math.round(10 + (i/selectedFiles.length)*75);
+    setProgress(pct, `กำลังแปล: ${name}`);
+    log(`📄 กำลังแปล: ${path}`, 'info');
+
+    try {
+      const content = await jarZip.files[path].async('string');
+      const translated = await translateWithClaude(content, name, apiKey);
+      translatedContents[path] = translated;
+      const lines = content.split('\n').length;
+      totalLines += lines;
+      log(`✓ แปลสำเร็จ: ${name} (${lines} บรรทัด)`, 'ok');
+    } catch(e) {
+      log(`✗ ล้มเหลว: ${name} — ${e.message}`, 'err');
+      translatedContents[path] = await jarZip.files[path].async('string'); // keep original
+    }
+  }
+
+  setProgress(90, 'กำลังบรรจุ JAR...');
+  log('📦 กำลังสร้างไฟล์ JAR ใหม่...', 'info');
+
+  await packJar();
+  setProgress(100, 'เสร็จสมบูรณ์!');
+  log(`🎉 เสร็จสมบูรณ์! แปล ${selectedFiles.length} ไฟล์`, 'ok');
+
+  showResult();
+}
+
+async function translateWithClaude(content, filename, apiKey) {
+  const isLang = filename.endsWith('.lang');
+  const isConfig = filename.toLowerCase() === 'config.yml' || filename.toLowerCase() === 'config.yaml';
+
+  let systemPrompt = `คุณคือนักแปลผู้เชี่ยวชาญสำหรับ Minecraft Plugin
+คำสั่ง:
+- แปลเฉพาะข้อความภาษาอังกฤษเป็นภาษาไทย
+- รักษา format, key names, color codes (&a, &b, %variable%, {placeholder}) ไว้ทั้งหมด
+- ห้ามแปล key names (ด้านซ้ายของ = หรือ :)
+- ห้ามแปล command names, permission nodes
+- รักษา YAML structure เดิมทุกอย่าง
+- ตอบกลับเฉพาะเนื้อหาไฟล์ที่แปลแล้วเท่านั้น ไม่ต้องอธิบายเพิ่มเติม`;
+
+  const baseUrl = ($('baseUrl').value.trim() || 'https://api.anthropic.com').replace(/\/$/, '');
+  const model   = $('modelId').value.trim() || 'claude-sonnet-4-20250514';
+  const endpoint = baseUrl + '/v1/messages';
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: model,
+      max_tokens: 4000,
+      system: systemPrompt,
+      messages: [{
+        role: 'user',
+        content: `แปลไฟล์ต่อไปนี้เป็นภาษาไทย:\n\n${content}`
+      }]
+    })
+  });
+
+  if(!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error?.message || response.statusText);
+  }
+
+  const data = await response.json();
+  const usage = data.usage?.input_tokens + data.usage?.output_tokens || 0;
+  totalTokens += usage;
+  return data.content[0].text;
+}
+
+// ─── Pack JAR ─────────────────────────────────────────────────────────────────
+let outputBlob = null;
+
+async function packJar() {
+  const newZip = new JSZip();
+
+  // copy all original files
+  for(const path of jarFiles) {
+    if(translatedContents[path]) {
+      newZip.file(path, translatedContents[path]);
+    } else {
+      const data = await jarZip.files[path].async('uint8array');
+      newZip.file(path, data);
+    }
+  }
+
+  outputBlob = await newZip.generateAsync({
+    type: 'blob',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 }
+  });
+}
+
+// ─── Result & Download ────────────────────────────────────────────────────────
+function showResult() {
+  $('statFiles').textContent = selectedFiles.length;
+  $('statLines').textContent = totalLines.toLocaleString();
+  $('statTokens').textContent = totalTokens.toLocaleString();
+
+  // Build preview diff
+  const firstPath = selectedFiles[0];
+  if(firstPath && translatedContents[firstPath]) {
+    jarZip.files[firstPath].async('string').then(orig => {
+      const origLines = orig.split('\n').slice(0,20);
+      const transLines = translatedContents[firstPath].split('\n').slice(0,20);
+      $('diffOriginal').innerHTML = origLines.map(l => `<div>${escHtml(l) || '&nbsp;'}</div>`).join('');
+      $('diffTranslated').innerHTML = transLines.map(l => `<div>${escHtml(l) || '&nbsp;'}</div>`).join('');
+      $('card-preview').style.display = 'block';
+    });
+  }
+
+  $('resultSub').textContent = `${jarFile.name.replace('.jar','')} — Thai Edition`;
+  $('resultCard').classList.add('show');
+  setStep(5);
+  $('resultCard').scrollIntoView({behavior:'smooth'});
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+$('btnDownload').addEventListener('click', () => {
+  if(!outputBlob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(outputBlob);
+  a.download = jarFile.name.replace('.jar', '-thai.jar');
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>
